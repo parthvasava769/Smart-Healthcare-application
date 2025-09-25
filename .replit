@@ -1,0 +1,60 @@
+modules = ["python-3.11", "bash", "postgresql-16"]
+
+[nix]
+channel = "stable-25_05"
+packages = ["cargo", "glibcLocales", "libiconv", "rustc"]
+
+[deployment]
+deploymentTarget = "autoscale"
+run = ["streamlit", "run", "app.py", "--server.port", "5000"]
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "streamlit_server"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Health App"
+
+[[workflows.workflow]]
+name = "streamlit_server"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "uv add scikit-learn pandas numpy"
+
+[[workflows.workflow]]
+name = "Health App"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "streamlit run optimized_app.py --server.port 5000 --server.headless true --server.address 0.0.0.0"
+waitForPort = 5000
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[ports]]
+localPort = 5000
+externalPort = 80
+
+[[ports]]
+localPort = 35571
+externalPort = 3002
+
+[[ports]]
+localPort = 39217
+externalPort = 3000
+
+[agent]
+integrations = ["flask_supabase==1.0.0"]
